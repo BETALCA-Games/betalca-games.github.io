@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "d1_databases": [
-    { "binding": "DB", "database_name": "wok-ranking", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "wok-ranking", "database_id": "1f8d52ff-1fdc-40ec-80b2-3c236285254d", "migrations_dir": "migrations" }
   ],
   "ratelimits": [
     { "name": "LIMITER", "namespace_id": "71201", "simple": { "limit": 60, "period": 60 } }
