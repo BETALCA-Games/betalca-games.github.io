@@ -863,7 +863,7 @@ $('closePaste').addEventListener('click', () => $('paste').close());
 
 // ---------- ranking ----------
 // The address of the server in /ranking-server. While it is empty the ranking stays hidden.
-const RANKING_API = '';
+const RANKING_API = 'https://wok-ranking.betalca-games.workers.dev';
 const entry = { token: null, result: null, sent: false, period: 'today', load: 0 };
 const player = (() => {
   let id = null;
