@@ -2,15 +2,15 @@
 
 Cloudflare Workers と D1 で動きます。
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BETALCA-Games/betalca-games.github.io/tree/main/ranking-server)
-
 ## 公開
 
-1. 上のボタンから Cloudflare にログインし、GitHub をつなぎます。
-2. `ADMIN_KEY` に管理画面のパスワード(12文字以上)を入れて、デプロイします。データベースは自動で作られます。
-3. できた `https://….workers.dev` を、`chahan/index.html` の `RANKING_API` に入れます。空のあいだ、ゲームにランキングは表示されません。
+Cloudflare の Worker `wok-ranking` がこのリポジトリにつながっています。`main` に push すると、データベースの変更（`migrations/`）を適用してから公開されます。
 
-ボタンはこのフォルダーの写しを新しいリポジトリに作ります。以後の公開は、その新しいリポジトリへの push で行われます。
+Cloudflare 側のビルド設定は、フォルダーが `/ranking-server`、公開コマンドが `npm run deploy` です。
+
+公開された `https://….workers.dev` を、`chahan/index.html` の `RANKING_API` に入れます。空のあいだ、ゲームにランキングは表示されません。
+
+管理画面を使うには、Cloudflare の Worker の Settings にある Variables and Secrets で、`ADMIN_KEY`（12文字以上のパスワード）を Secret として追加します。
 
 ## 記録の削除
 

@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "preview_urls": false,
   "d1_databases": [
     { "binding": "DB", "database_name": "wok-ranking", "database_id": "1f8d52ff-1fdc-40ec-80b2-3c236285254d", "migrations_dir": "migrations" }
   ],
