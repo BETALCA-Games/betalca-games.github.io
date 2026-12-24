@@ -860,7 +860,7 @@ $('closePaste').addEventListener('click', () => $('paste').close());
 // ---------- ranking ----------
 // The address of the server in /ranking-server. While it is empty the ranking stays hidden.
 const RANKING_API = 'https://wok-ranking.betalca-games.workers.dev';
-const entry = { token: null, result: null, sent: false, period: 'today', load: 0 };
+const entry = { pass: null, result: null, sent: false, period: 'today', load: 0 };
 const player = (() => {
   let id = null;
   try { id = localStorage.getItem('wok-player'); } catch (_) {}
@@ -881,9 +881,24 @@ async function api(path, body) {
   return data;
 }
 function openEntry() { // the server notes when the game began; play never waits for it
-  entry.result = null; entry.sent = false; entry.token = null;
-  if (RANKING_API) { const t = entry.token = api('/start', {}).then(r => r.token); t.catch(() => {}); }
+  entry.result = null; entry.sent = false;
+  const pass = entry.pass = { token: null, at: 0, asking: null };
+  if (RANKING_API) keepAsking(pass);
 }
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+function askPass(pass) { // one request at a time, shared by the retries and the register button
+  return pass.asking ??= api('/start', {}).then(r => { pass.token = r.token; pass.at = Date.now(); }).finally(() => { pass.asking = null; });
+}
+async function keepAsking(pass) { // a dropped connection must not cost the player the whole game
+  for (const wait of [0, 1, 2, 4, 8, 15]) {
+    if (wait) await sleep(wait * 1000);
+    if (pass !== entry.pass || pass.token) return;
+    try { return await askPass(pass); } catch (_) {}
+  }
+}
+// The server takes a result only this long after it issued the token (MIN_PLAY_SECONDS plus a margin).
+// A token that came late, after a dropped connection, has to be waited out.
+const PASS_AGE = 32000;
 function closeEntry(result, good) {
   entry.result = result;
   $('mine').textContent = good.toFixed(2) + '%';
@@ -925,18 +940,25 @@ $('tabAll').addEventListener('click', () => loadRanking('all'));
 try { $('name').value = localStorage.getItem('wok-name') || ''; } catch (_) {}
 $('join').addEventListener('submit', async e => {
   e.preventDefault();
-  const name = $('name').value.trim(), round = entry.result, note = $('rankNote');
+  const name = $('name').value.trim(), round = entry.result, pass = entry.pass, note = $('rankNote');
   if (!name || !round || $('send').disabled) return;
   $('send').disabled = true; note.textContent = '登録しています。';
   try {
-    const token = await entry.token;
-    const { ranks, improved } = await api('/register', { name, token, result: round });
+    if (!pass.token) await askPass(pass);
+    for (let left; (left = pass.at + PASS_AGE - Date.now()) > 0;) {
+      note.textContent = `通信が途切れていたため、あと${Math.ceil(left / 1000)}秒で登録します。そのままお待ちください。`;
+      await sleep(250);
+      if (pass !== entry.pass) return; // a new game has begun
+    }
+    note.textContent = '登録しています。';
+    const { ranks, improved } = await api('/register', { name, token: pass.token, result: round });
+    if (pass !== entry.pass) return;
     entry.sent = true; $('join').hidden = true; $('enter').textContent = 'ランキング';
     try { localStorage.setItem('wok-name', name); } catch (_) {}
     note.textContent = improved ? `登録しました。\n今日${ranks.today}位、歴代${ranks.all}位です。` : '登録しました。順位は、これまでの良いほうの記録のままです。';
     $('name').blur(); loadRanking();
-  } catch (err) { note.textContent = err.message; }
-  $('send').disabled = false;
+  } catch (err) { if (pass === entry.pass) note.textContent = err.message; }
+  finally { $('send').disabled = false; }
 });
 
 // ---------- drawing ----------
