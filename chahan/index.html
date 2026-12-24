@@ -127,6 +127,16 @@ h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow
 #join .main{font-size:18px;min-height:46px;padding:7px 18px 9px;margin-bottom:5px;justify-self:start}
 #join .main:disabled{opacity:.6}
 #rankNote{font-size:14px;white-space:pre-line}#rankNote:empty{display:none}
+#rankTitle:focus{outline:none}
+/* A phone keyboard covers more than half of a landscape screen: while typing, the name and the button move to one line at the very top. */
+@media(pointer:coarse){
+#rank[open]:has(#name:focus){grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+#rank:has(#name:focus) #side{padding:max(8px,env(safe-area-inset-top,0px)) var(--r) 8px var(--l);gap:4px;z-index:1;transform:translateY(var(--pan,0px))}
+#rank:has(#name:focus) #side h2,#rank:has(#name:focus) #join p{display:none}
+#rank:has(#name:focus) #join{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center}
+#rank:has(#name:focus) #join label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#rank:has(#name:focus) #table{padding:8px var(--r) 0 var(--l)}
+}
 #table{display:flex;flex-direction:column;padding:var(--t) var(--r) 0 18px;min-height:0}
 #tabs{display:flex;gap:8px;padding-bottom:10px}
 #tabs button{background:var(--deep);color:var(--cream);box-shadow:none;padding:8px 22px}
@@ -220,11 +230,11 @@ h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow
 
 <dialog id="rank" aria-labelledby="rankTitle">
   <div id="side">
-    <h2 id="rankTitle">ランキング</h2>
+    <h2 id="rankTitle" tabindex="-1" autofocus>ランキング</h2>
     <form id="join" hidden>
       <p>今回 <b id="mine"></b></p>
       <label for="name">名前（10文字まで）</label>
-      <input id="name" maxlength="20" autocomplete="nickname" enterkeyhint="done" required>
+      <input id="name" maxlength="20" autocomplete="nickname" enterkeyhint="done" placeholder="10文字まで" required>
       <button class="main" id="send">登録する</button>
     </form>
     <p id="rankNote" role="status"></p>
@@ -933,7 +943,10 @@ function closeEntry(result, good) {
 function showRanking() {
   $('join').hidden = !entry.result || entry.sent || $('done').hidden;
   $('rankNote').textContent = '';
-  if (!$('rank').open) $('rank').showModal();
+  if (!$('rank').open) {
+    $('rank').showModal(); // focuses the heading, so a phone shows the page before its keyboard
+    if (!$('join').hidden && !matchMedia('(pointer: coarse)').matches) $('name').focus();
+  }
   loadRanking();
 }
 async function loadRanking(period = entry.period) {
@@ -961,6 +974,11 @@ $('enter').addEventListener('click', showRanking);
 $('openRank').addEventListener('click', showRanking);
 $('openRank').hidden = !RANKING_API;
 $('closeRank').addEventListener('click', () => $('rank').close());
+// Keep the name focused while a button is pressed: losing focus would move the button away from the finger.
+$('rank').addEventListener('mousedown', e => { if (document.activeElement === $('name') && e.target.closest('button')) e.preventDefault(); });
+// iOS slides the page up under the keyboard; the name follows what is visible.
+const followView = () => $('rank').style.setProperty('--pan', visualViewport.offsetTop + 'px');
+if (window.visualViewport) for (const type of ['resize', 'scroll']) visualViewport.addEventListener(type, followView);
 $('tabToday').addEventListener('click', () => loadRanking('today'));
 $('tabAll').addEventListener('click', () => loadRanking('all'));
 try { $('name').value = localStorage.getItem('wok-name') || ''; } catch (_) {}
