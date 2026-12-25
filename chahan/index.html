@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700&display=swap" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:dark;--jade:#0f4e48;--deep:#0a3532;--red:#d5371f;--dark:#94200f;--yolk:#ffc93c;--cream:#fff4da;--ink:#24140f;--burnt:#3a2117;
+:root{color-scheme:dark;--vw:1vw;--vh:1vh;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--jade:#0f4e48;--deep:#0a3532;--red:#d5371f;--dark:#94200f;--yolk:#ffc93c;--cream:#fff4da;--ink:#24140f;--burnt:#3a2117;
 --sign:"Dela Gothic One","Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans JP",sans-serif;
---l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px));--t:max(12px,env(safe-area-inset-top,0px));--b:max(12px,env(safe-area-inset-bottom,0px));
+--l:max(16px,var(--sl));--r:max(16px,var(--sr));--t:max(12px,var(--st));--b:max(12px,var(--sb));
 --raimon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='16'%3E%3Cpath d='M0 14.5H16.5V1.5H3.5V10.5H12V5.5H7.5' fill='none' stroke='%23ffc93c' stroke-width='1.8'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -47,7 +47,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:3p
 #tally{background:var(--red);color:var(--cream)}#tally b{min-width:1.75em}
 #tally b.hit{animation:hit .32s ease-out}
 @keyframes hit{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-6deg);color:var(--yolk)}100%{transform:scale(1)}}
-#gauge{flex:0 1 min(310px,37vw);background:#0a3532e0;border-radius:10px;padding:6px 12px 7px;box-shadow:0 4px 0 #0004}
+#gauge{flex:0 1 min(310px,calc(37*var(--vw)));background:#0a3532e0;border-radius:10px;padding:6px 12px 7px;box-shadow:0 4px 0 #0004}
 #gauge p{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.25;margin-bottom:5px;white-space:nowrap}
 .bar{position:relative;height:12px;border-radius:6px;overflow:hidden;background:#06201e;display:flex}
 .bar i{flex:none;height:100%;width:0}
@@ -55,7 +55,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:3p
 .bar u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#24140f}
 #tools{position:fixed;left:var(--l);bottom:var(--b);display:flex;gap:10px}
 #tools button{font-size:13px;padding:6px 14px 6px 11px;background:#24140fd9;color:var(--cream)}
-.dbg #tools{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+.dbg #tools{bottom:calc(98px + var(--sb))}
 #hint{position:fixed;right:var(--r);bottom:calc(var(--b) + 3px);background:#24140fd9;border-radius:10px;padding:7px 16px;font-size:14px;pointer-events:none;transition:opacity .5s;white-space:nowrap}
 #hint.off{opacity:0}
 #tint{position:fixed;inset:0}
@@ -71,20 +71,20 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:3p
 #fire.turned{animation:turned .5s cubic-bezier(.2,1.5,.5,1)}
 @keyframes turned{from{transform:scale(1.9)}}
 #count{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-#num{font:400 min(25vh,112px)/1 var(--sign);color:var(--cream);width:1.55em;height:1.55em;border-radius:50%;background:var(--red);display:grid;place-items:center;padding-bottom:.08em;box-shadow:0 0 0 6px var(--yolk),0 12px 0 6px #0005}
+#num{font:400 min(calc(25*var(--vh)),112px)/1 var(--sign);color:var(--cream);width:1.55em;height:1.55em;border-radius:50%;background:var(--red);display:grid;place-items:center;padding-bottom:.08em;box-shadow:0 0 0 6px var(--yolk),0 12px 0 6px #0005}
 #num.pop{animation:pop .34s cubic-bezier(.2,1.5,.5,1)}
-#num.go{width:auto;height:auto;border-radius:18px;padding:.12em .4em .2em;font-size:min(21vh,92px);transform:rotate(-4deg)}
+#num.go{width:auto;height:auto;border-radius:18px;padding:.12em .4em .2em;font-size:min(calc(21*var(--vh)),92px);transform:rotate(-4deg)}
 #num.go.pop{animation:popgo .34s cubic-bezier(.2,1.5,.5,1)}
 @keyframes pop{from{transform:scale(1.7);opacity:0}}
 @keyframes popgo{from{transform:rotate(-4deg) scale(1.7);opacity:0}}
 
 /* title */
 #start{position:fixed;inset:0;background:linear-gradient(90deg,#0a3532 32%,#0a353200 60%);display:flex;align-items:center;padding:var(--t) var(--r) var(--b) var(--l)}
-#menu{width:min(44vw,410px);display:grid;gap:min(3.4vh,16px);justify-items:start}
-#board{background:var(--red);border-radius:14px;padding:min(3vh,14px) 5% min(3.8vh,17px);width:100%;text-align:center;box-shadow:inset 0 0 0 4px var(--red),inset 0 0 0 6px var(--yolk),0 6px 0 var(--dark),0 12px 0 #0004}
-h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow:0 .07em 0 var(--dark)}
+#menu{width:min(calc(44*var(--vw)),410px);display:grid;gap:min(calc(3.4*var(--vh)),16px);justify-items:start}
+#board{background:var(--red);border-radius:14px;padding:min(calc(3*var(--vh)),14px) 5% min(calc(3.8*var(--vh)),17px);width:100%;text-align:center;box-shadow:inset 0 0 0 4px var(--red),inset 0 0 0 6px var(--yolk),0 6px 0 var(--dark),0 12px 0 #0004}
+h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);white-space:nowrap;text-shadow:0 .07em 0 var(--dark)}
 #how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;margin:0;padding:0;list-style:none;font-size:13px;line-height:1.3;text-align:center}
-#how svg{width:100%;height:min(19vh,84px)}
+#how svg{width:100%;height:min(calc(19*var(--vh)),84px)}
 #start p{font-size:14px;line-height:1.5}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
@@ -98,10 +98,10 @@ h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow
 #done::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--dark) var(--raimon) 0 0/18px 16px repeat-x}
 #rays{position:absolute;left:73%;top:52%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(#e85a2c 0 7.5deg,#0000 7.5deg 15deg)}
 #dish{position:relative;width:100%;height:100%;grid-column:2;grid-row:1}
-#sum{position:relative;grid-column:1;grid-row:1;padding:var(--t) 0 calc(var(--b) + 14px) max(28px,env(safe-area-inset-left,0px));display:grid;gap:min(2.4vh,12px)}
-#title{font:400 min(5.4vw,13vh,52px)/1.15 var(--sign);white-space:nowrap;text-shadow:0 .07em 0 var(--dark)}
+#sum{position:relative;grid-column:1;grid-row:1;padding:var(--t) 0 calc(var(--b) + 14px) max(28px,var(--sl));display:grid;gap:min(calc(2.4*var(--vh)),12px)}
+#title{font:400 min(calc(5.4*var(--vw)),calc(13*var(--vh)),52px)/1.15 var(--sign);white-space:nowrap;text-shadow:0 .07em 0 var(--dark)}
 #res{font-size:15px;line-height:1.2}
-#res b{display:block;font:400 min(15vh,6.6vw,68px)/1.05 var(--sign);color:var(--yolk);text-shadow:0 .06em 0 var(--dark)}
+#res b{display:block;font:400 min(calc(15*var(--vh)),calc(6.6*var(--vw)),68px)/1.05 var(--sign);color:var(--yolk);text-shadow:0 .06em 0 var(--dark)}
 #sum .bar{height:14px;border-radius:7px;background:#5e140a}
 #detail{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
 #detail div{display:flex;gap:6px;align-items:baseline}
@@ -109,16 +109,16 @@ h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow
 #share{background:var(--ink);color:#fff;min-height:54px;padding:8px 22px;border-radius:14px}
 #again{font-size:19px;padding:10px 22px 12px}
 
-#paste{border:0;border-radius:16px;background:var(--deep);color:var(--cream);padding:16px;width:min(92vw,520px);max-height:94vh;overflow:auto;box-shadow:0 8px 0 #0005}
+#paste{border:0;border-radius:16px;background:var(--deep);color:var(--cream);padding:16px;width:min(calc(92*var(--vw)),520px);max-height:calc(94*var(--vh));overflow:auto;box-shadow:0 8px 0 #0005}
 #paste::backdrop{background:#24140fb0}
-#paste img{display:block;width:auto;max-width:100%;height:auto;max-height:44vh;margin:0 auto;border-radius:8px;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#paste img{display:block;width:auto;max-width:100%;height:auto;max-height:calc(44*var(--vh));margin:0 auto;border-radius:8px;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
 #paste p{margin:12px 0}
 #openX{background:var(--yolk)}
 
-#rank{border:0;padding:0;margin:0;width:100vw;height:100%;max-width:none;max-height:none;background:var(--jade);color:var(--cream)}
+#rank{border:0;padding:0;margin:0;width:calc(100*var(--vw));height:100%;max-width:none;max-height:none;background:var(--jade);color:var(--cream)}
 #rank[open]{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
 #side{background:var(--red);padding:var(--t) 18px var(--b) var(--l);display:flex;flex-direction:column;align-items:flex-start;gap:10px;overflow:auto}
-#side h2{font:400 min(4.2vw,34px)/1.2 var(--sign);white-space:nowrap;text-shadow:0 .07em 0 var(--dark)}
+#side h2{font:400 min(calc(4.2*var(--vw)),34px)/1.2 var(--sign);white-space:nowrap;text-shadow:0 .07em 0 var(--dark)}
 #join{display:grid;gap:7px;width:100%}
 #join b{font:400 20px/1.2 var(--sign);color:var(--yolk)}
 #join label{font-size:14px}
@@ -153,21 +153,22 @@ h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow
 #list .n{text-align:right;font-size:14px}
 #list .empty{display:block;background:none}
 
-/* rotate */
-#turn{position:fixed;inset:0;z-index:5;background:var(--jade);display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center}
-#turn h2{font:400 28px/1.3 var(--sign)}
-#turn p{max-width:19em}
-#turn svg{width:170px;height:170px}
-#phone{transform-origin:85px 85px;animation:turn 2.6s ease-in-out infinite}
-@keyframes turn{0%,20%{transform:none}55%,85%{transform:rotate(-90deg)}100%{transform:none}}
+/* Held sideways in a browser that stays upright (such as the one inside X): the whole landscape page is drawn a quarter turn clockwise.
+   Its left edge is the top of the phone. resize() sets the class and --vw / --vh. Dialogs sit outside the body's transform, so they turn on their own. */
+.turned{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+.turned body,.turned #rank{position:fixed;inset:0 auto auto 100%;width:calc(100*var(--vw));height:calc(100*var(--vh));transform-origin:0 0;transform:rotate(90deg)}
+.turned #paste{inset:50% auto auto 50%;margin:0;max-width:none;transform:translate(-50%,-50%) rotate(90deg)}
+.turned #list{touch-action:pan-x pan-y}
+/* The keyboard is upright there, so the name is typed upright too. */
+.turned #rank:has(#name:focus){inset:0;width:100%;height:100%;transform:none;--l:16px;--r:16px}
 
-#debug{position:fixed;bottom:0;left:0;right:0;background:#120f0de8;color:#ffefdc;text-align:center;font:600 clamp(11px,1.85vw,14px)/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;padding:3px 4px max(4px,env(safe-area-inset-bottom))}
+#debug{position:fixed;bottom:0;left:0;right:0;background:#120f0de8;color:#ffefdc;text-align:center;font:600 clamp(11px,calc(1.85*var(--vw)),14px)/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;padding:3px 4px max(4px,var(--sb))}
 #readout{color:#ffd177}
-#meter{display:inline-block;vertical-align:middle;position:relative;width:18vw;height:7px;border-radius:5px;background:linear-gradient(to right,#67594c 49%,white 49% 51%,#67594c 51%);margin:0 6px}
+#meter{display:inline-block;vertical-align:middle;position:relative;width:calc(18*var(--vw));height:7px;border-radius:5px;background:linear-gradient(to right,#67594c 49%,white 49% 51%,#67594c 51%);margin:0 6px}
 #marker{position:absolute;top:-2px;left:50%;width:11px;height:11px;border-radius:50%;transform:translateX(-50%);background:#62eac4}
-@media(max-height:350px){.main{min-height:48px;padding:8px 20px 10px;font-size:19px}#menu{gap:9px}#how svg{height:56px}}
-@media(max-width:620px){#hint{bottom:calc(var(--b) + 54px)}#gauge span+span,#lead{display:none}#how{gap:2px}#sum .row{gap:8px}#again,#share{padding-inline:14px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#phone{transform:rotate(-90deg)}}
+:where(.low) .main{min-height:48px;padding:8px 20px 10px;font-size:19px}:where(.low) #menu{gap:9px}:where(.low) #how svg{height:56px}
+:where(.slim) #hint{bottom:calc(var(--b) + 54px)}:where(.slim) #gauge span+span,:where(.slim) #lead{display:none}:where(.slim) #how{gap:2px}:where(.slim) #sum .row{gap:8px}:where(.slim) :is(#again,#share){padding-inline:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -245,13 +246,6 @@ h1{font:400 min(7vw,12.5vh,68px)/1.12 var(--sign);white-space:nowrap;text-shadow
   </div>
 </dialog>
 
-<section id="turn" hidden>
-  <svg viewBox="0 0 170 170" fill="none" aria-hidden="true"><g id="phone"><rect x="48" y="16" width="74" height="138" rx="14" fill="#fff4da"/><rect x="55" y="23" width="60" height="124" rx="8" fill="#d5371f"/><g transform="rotate(90 85 85)"><path d="M44 78a34 34 0 0 0 62 0z" fill="#24140f"/><path d="M103 80h26" stroke="#24140f" stroke-width="7" stroke-linecap="round"/></g></g></svg>
-  <h2>横向きにしてください</h2>
-  <p>中華鍋は横持ちで遊びます。画面の自動回転がオフなら、オンにしてください。</p>
-  <button id="wide" hidden>横画面にする</button>
-  <p>横画面にできない場合は、<br><b>「ブラウザで開く」</b>を押してください。</p>
-</section>
 <script>
 {
 // ?mode=classic retains the first grip-pivot tilt filter for comparison.
@@ -486,6 +480,7 @@ function solveGrains(applyCohesion, reverse) {
 }
 
 // ---------- input ----------
+let turned = false; // the page is drawn a quarter turn clockwise on an upright screen, see resize()
 let sensor = null, motionSign = null, psi0 = null, lastT = 0, lastOrientation = null;
 let liftBias = 0, slideBias = 0;
 let gzlp = null;
@@ -588,6 +583,11 @@ const grav = { x: 0, y: 1, ok: false };
 function estimateMotion(g, oa, rr, dt, gyroW, hasGyro) {
   if (!Number.isFinite(g.x) || !Number.isFinite(g.y)) return null;
   if (motionSign === null) { const [, sy] = rot(-g.x, g.y, -oa); motionSign = Math.abs(sy) > 3 ? Math.sign(sy) : 1; }
+  // An upright screen gives no sign that the phone was turned after the tap: settle which way is down until play begins.
+  if (turned && counting) {
+    psi0 = null;
+    if (rot(-g.x, g.y, -oa)[1] * motionSign < -3) { motionSign = -motionSign; grav.ok = false; }
+  }
   const [ax, ay] = rot(-g.x * motionSign, g.y * motionSign, -oa);   // device axes to screen axes: points "down" at rest
   // Gravity's share in the screen plane is less than 9.8 when the screen leans back (the rest goes through the screen),
   // so take its size from the slowly changing part of the through-screen reading.
@@ -624,7 +624,7 @@ function estimateMotion(g, oa, rr, dt, gyroW, hasGyro) {
 }
 addEventListener('devicemotion', e => {
   const g = e.accelerationIncludingGravity || {}, rr = e.rotationRate || {};
-  const oa = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+  const oa = ((screen.orientation?.angle ?? window.orientation ?? 0) + (turned ? 90 : 0)) * Math.PI / 180;
   if (oa !== lastOrientation || (lastT && performance.now() - lastT > 500)) {
     lastOrientation = oa; resetMotion();
   }
@@ -738,6 +738,8 @@ function updateDebug(now) {
     (classic ? '' : ' → 鍋 ' + signed(pose.a * 180 / Math.PI) + '°') + '　回転 ' +
     (sensor.hasGyro ? signed(sensor.w * 180 / Math.PI,0) + '°/s' : 'なし');
 }
+// a touch in the axes of the page as drawn
+const touchAt = e => turned ? { x: e.clientY, y: -e.clientX } : { x: e.clientX, y: e.clientY };
 // touch fallback: swipe up to flick the wok, drag in either direction to move it
 const TOUCH_HINT = '上にスワイプしてあおる・ドラッグで鍋を動かす';
 let anim = [], drag = null, dragSlide = 0, dragLift = 0;
@@ -749,13 +751,13 @@ function toss(s = 1) {
 }
 addEventListener('pointerdown', e => {
   if (!playing || e.target?.closest?.('button, a')) return;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), tossed: false };
+  drag = { id: e.pointerId, ...touchAt(e), t: performance.now(), tossed: false };
 });
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id || drag.tossed) return;
-  const dx = (e.clientX - drag.x) / (sc || 1);
+  const at = touchAt(e), dx = (at.x - drag.x) / (sc || 1);
   dragSlide = Math.max(-SLIDE_MAX, Math.min(SLIDE_MAX, dx));
-  const dy = (e.clientY - drag.y) / (sc || 1);
+  const dy = (at.y - drag.y) / (sc || 1);
   if (dy < -30 && -dy > Math.abs(dx) && performance.now()-drag.t < 180 && !(sensor?.hasGyro && performance.now()-sensor.t < 500)) {
     drag.tossed = true; dragSlide = dragLift = 0; toss();
   } else dragLift = Math.max(-SHIFT_MAX, Math.min(SHIFT_MAX, dy));
@@ -818,8 +820,6 @@ $('go').addEventListener('click', async () => {
   await goWide();
   start();
 });
-$('wide').hidden = !(screen.orientation?.lock && document.documentElement.requestFullscreen);
-$('wide').addEventListener('click', goWide);
 showDebug();
 $('hint').textContent = TOUCH_HINT;
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('lead').textContent = 'パソコンではスペースキーであおります。';
@@ -1491,13 +1491,20 @@ function paintSprites() {
   halo = canvas(128, 128); g = halo.getContext('2d'); g.fillStyle = glow(g, 64, 64, 64, '#ff9a3c', '#ff7a1a00'); g.fillRect(0, 0, 128, 128);
 }
 function resize() {
-  dpr = Math.min(quality, devicePixelRatio || 1); cw = innerWidth; ch = innerHeight; cv.width = cw * dpr; cv.height = ch * dpr;
+  const root = document.documentElement;
+  if (turned && document.activeElement === $('name')) return; // the keyboard changes the size; the blur below catches up
+  turned = innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;
+  [cw, ch] = turned ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
+  root.classList.toggle('turned', turned); root.classList.toggle('low', ch <= 350); root.classList.toggle('slim', cw <= 620);
+  root.style.setProperty('--vw', turned ? cw / 100 + 'px' : '1vw'); root.style.setProperty('--vh', turned ? ch / 100 + 'px' : '1vh');
+  if (matchMedia('(pointer: coarse)').matches) $('lead').textContent = (turned ? 'スマホを横に持ち、' : '画面を自分に向け、') + '右端を握ります。';
+  dpr = Math.min(quality, devicePixelRatio || 1); cv.width = cw * dpr; cv.height = ch * dpr;
   sc = Math.min(cw / W, ch / H); ox = (cw - W * sc) / 2; oy = (ch - H * sc) / 2;
-  $('turn').hidden = !(ch > cw && matchMedia('(pointer: coarse)').matches);
   paintBackdrop(); paintPan(); paintSprites();
   if (!$('done').hidden) paintDish();
 }
 addEventListener('resize', resize); resize();
+$('name').addEventListener('blur', () => setTimeout(resize, 300)); // once the keyboard is gone
 addEventListener('load', () => document.fonts?.load?.('18px "Dela Gothic One"', '炒飯餃子天津回鍋肉七四八九百円醤').then(paintBackdrop, () => {})); // the strips use the sign lettering once it arrives
 
 // Flames, sparks and steam are decoration only: nothing here feeds back into the physics.
