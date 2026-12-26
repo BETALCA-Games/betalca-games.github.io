@@ -113,15 +113,16 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
 #sum .row>*{white-space:nowrap;font-size:clamp(12px,calc(1.8*var(--vw)),16px);padding-inline:clamp(7px,calc(1.35*var(--vw)),22px)}
 #sum #again{font-size:clamp(14px,calc(2.15*var(--vw)),19px)}
 
-#paste{border:0;border-radius:16px;background:var(--deep);color:var(--cream);padding:14px;width:min(calc(94*var(--vw)),860px);max-height:calc(94*var(--vh));overflow:auto;box-shadow:0 8px 0 #0005}
-#paste[open]{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:14px;align-items:center}
+/* Looks like save/, and like it stands upright on an upright screen, so it uses the real vw and vh. */
+#paste,.turned #paste{position:fixed;inset:0;margin:0;border:0;width:100%;height:100%;max-width:none;max-height:none;transform:none;overflow:auto;background:var(--jade);color:var(--cream);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#paste[open]{display:grid;grid-template-columns:min(100%,640px);gap:14px;place-content:safe center}
 #paste img{display:block;width:100%;height:auto;border-radius:8px;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
-#paste::backdrop{background:#24140fb0}
-#paste p{margin:0 0 10px;font-size:clamp(12px,calc(1.75*var(--vw)),15px);white-space:pre-line}
+#paste p{margin:0 0 12px;font-size:16px;line-height:1.6;white-space:pre-line}
 #rankFirst{color:var(--yolk)}
-#paste .row{gap:8px}
-#paste .row button{font-size:clamp(12px,calc(1.75*var(--vw)),15px);padding-inline:12px}
-#trySave{background:var(--yolk)}
+#paste .row{gap:10px}
+#paste .row button{min-height:48px;padding:8px 18px}
+@media(orientation:landscape) and (max-height:520px){#paste[open]{grid-template-columns:minmax(0,540px) minmax(0,360px);align-items:center}#paste p{font-size:14px;line-height:1.5}#paste .row button{min-height:44px;padding:6px 14px;font-size:14px}}
+#openSave{background:var(--yolk)}
 
 #rank{border:0;padding:0;margin:0;width:calc(100*var(--vw));height:100%;max-width:none;max-height:none;background:var(--jade);color:var(--cream)}
 #rank[open]{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
@@ -165,7 +166,6 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
    Its left edge is the top of the phone. resize() sets the class and --vw / --vh. Dialogs sit outside the body's transform, so they turn on their own. */
 .turned{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
 .turned body,.turned #rank{position:fixed;inset:0 auto auto 100%;width:calc(100*var(--vw));height:calc(100*var(--vh));transform-origin:0 0;transform:rotate(90deg)}
-.turned #paste{inset:50% auto auto 50%;margin:0;max-width:none;transform:translate(-50%,-50%) rotate(90deg)}
 .turned #list{touch-action:pan-x pan-y}
 /* The keyboard is upright there, so the name is typed upright too. */
 .turned #rank:has(#name:focus){inset:0;width:100%;height:100%;transform:none;--l:16px;--r:16px}
@@ -236,7 +236,7 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
   <div>
     <p id="rankFirst">ランキングに登録する方は、先に登録をお願いします。</p>
     <p id="pasteText" role="status"></p>
-    <div class="row"><button id="trySave">画像を保存</button><button id="copyUrl">URLをコピー</button><button id="closePaste">閉じる</button></div>
+    <div class="row"><button id="openSave" hidden>保存用のページへ</button><button id="copyUrl">URLをコピー</button><button id="closePaste">閉じる</button></div>
   </div>
 </dialog>
 
@@ -257,7 +257,7 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
   </div>
 </dialog>
 
-<script src="plate.js"></script>
+<script src="plate.js?v=2"></script>
 <script>
 {
 // ?mode=classic retains the first grip-pivot tilt filter for comparison.
@@ -870,8 +870,8 @@ const CARDS = { 'チャーハン神': 'kami', 'チャーハン王': 'oh', '中�
 
 // ---------- saving the picture ----------
 // A page is never told that a download failed. Browsers that are likely to drop it, such as the one inside X, get
-// the picture and the directions over the result. While they are open the address is that of save/, a page that only
-// shows this picture, so "open in browser" leads there. Closing returns to the result, which can still be registered.
+// the picture and a button over the result that opens save/, a page that only shows this picture, in the phone's own
+// browser. The app may refuse that, so the address is that of save/ meanwhile and its "open in browser" leads there too. Closing returns to the result, which can still be registered.
 let picture = null, packed = '', preview = '';
 const HOME = location.pathname + location.search;
 $('save').addEventListener('click', async () => {
@@ -884,7 +884,7 @@ async function showSaveHelp(file) {
   const pass = entry.pass, data = packed, note = text => { $('pasteText').textContent = text; }, still = () => pass === entry.pass && $('paste').open;
   URL.revokeObjectURL(preview); $('card').src = preview = URL.createObjectURL(file);
   $('rankFirst').hidden = !RANKING_API || !entry.result || entry.sent;
-  $('copyUrl').hidden = true; $('copyUrl').textContent = 'URLをコピー';
+  $('openSave').hidden = $('copyUrl').hidden = true; $('copyUrl').textContent = 'URLをコピー';
   note('保存用のページを準備しています。'); $('paste').showModal();
   try { // the server signs the result, so an edited address shows no picture
     if (!pass.token) await askPass(pass);
@@ -892,12 +892,16 @@ async function showSaveHelp(file) {
     if (!still()) return;
     const { mark } = await api('/picture', { token: pass.token, data });
     if (!still()) return;
-    history.replaceState(null, '', `${location.pathname}save/#${data}.${mark}`);
-    $('copyUrl').hidden = false;
-    note('このブラウザでは保存できないことがあります。メニュー（⋮など）の「ブラウザで開く」を選び、開いた先で「画像を保存」を押してください。画像が出ないときは、URLをコピーしてブラウザに貼り付けてください。');
+    history.replaceState(null, '', `${location.pathname}save/?r=${data}.${mark}`);
+    $('openSave').hidden = $('copyUrl').hidden = false;
+    note('このブラウザでは画像を保存できないことがあります。「保存用のページへ」を押すとブラウザが開き、そちらで画像を保存できます。');
   } catch (err) { if (still()) note(err.message + '\nスクリーンショットでも保存できます。'); }
 }
-$('trySave').addEventListener('click', async () => { savePicture(await picture); });
+$('openSave').addEventListener('click', async () => {
+  const address = location.href;
+  if (await openOutside(address) || !$('paste').open || location.href !== address) return;
+  $('pasteText').textContent = 'ブラウザを開けませんでした。お手数ですが、メニュー（⋮など）の「ブラウザで開く」を選ぶか、URLをコピーしてブラウザに貼り付けてください。';
+});
 $('copyUrl').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(location.href); $('copyUrl').textContent = 'コピーしました'; } catch (_) { $('copyUrl').textContent = 'コピーできませんでした'; }
 });

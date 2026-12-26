@@ -190,3 +190,14 @@ async function savePicture(file) { // false: it certainly failed. A dropped down
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return true;
 }
+// Asks the phone to open an https address outside the app this page is shown in. There is no answer to read:
+// if the page is still in front after a moment, the app refused. False then.
+async function openOutside(address) {
+  let left = false;
+  const leave = () => { left = true; }, hidden = () => { if (document.hidden) left = true; };
+  addEventListener('pagehide', leave); addEventListener('blur', leave); document.addEventListener('visibilitychange', hidden);
+  location.href = iOS ? address.replace(/^https:/, 'x-safari-https:') : address.replace(/^https:/, 'intent:') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+  await new Promise(done => setTimeout(done, 1800));
+  removeEventListener('pagehide', leave); removeEventListener('blur', leave); document.removeEventListener('visibilitychange', hidden);
+  return left;
+}

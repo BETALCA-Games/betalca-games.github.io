@@ -29,14 +29,14 @@ button,a{font:inherit;color:#24140f;background:#fff4da;border:0;border-radius:12
   <p id="note" role="status">画像を準備しています。</p>
   <div class="row"><button id="save" hidden>画像を保存</button><button id="copy" hidden>URLをコピー</button><a href="../">ゲームで遊ぶ</a></div>
 </main>
-<script src="../plate.js"></script>
+<script src="../plate.js?v=2"></script>
 <script>
 // Shows one result as a picture and saves it. It cannot play or register: it knows neither the player nor the game's token.
-// The address is #<tosses>.<grains>.<mark>, and the ranking server must confirm its own mark before anything is drawn.
+// The address is ?r=<tosses>.<grains>.<mark>, and the ranking server must confirm its own mark before anything is drawn.
 const API = 'https://wok-ranking.betalca-games.workers.dev';
 const $ = id => document.getElementById(id), say = text => { $('note').textContent = text; };
 (async () => {
-  const [, data, mark] = /^#(\d{1,2}\.[\w-]+)\.([0-9a-f]{64})$/.exec(location.hash) ?? [];
+  const [, data, mark] = /^(?:\?r=|#)(\d{1,2}\.[\w-]+)\.([0-9a-f]{64})$/.exec(location.search || location.hash) ?? [];
   if (!data) return say('画像が見つかりません。ゲームの結果画面から開いてください。');
   let ok;
   try {

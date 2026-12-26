@@ -50,7 +50,7 @@ const page = (title, slug) => `<!DOCTYPE html>
   const browser = await chromium.launch(), tab = await browser.newPage();
   const html = fs.readFileSync(path.join(game, 'index.html'), 'utf8').replace('window.__wok =', () => DRAW + '\nwindow.__wok =');
   await tab.route('https://cards.test/', r => r.fulfill({ contentType: 'text/html', body: html }));
-  await tab.route('https://cards.test/plate.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(game, 'plate.js'), 'utf8') }));
+  await tab.route(/plate\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(game, 'plate.js'), 'utf8') }));
   await tab.goto('https://cards.test/');
   const titles = await tab.evaluate(async () => { await document.fonts.load('40px "Dela Gothic One"', '振って！チャーハン30秒、鍋を振れ。' + Object.keys(__titles).join('')); return __titles; });
   if (!await tab.evaluate(() => document.fonts.check('40px "Dela Gothic One"', '鍋') && [...document.fonts].some(f => f.family.includes('Dela') && f.status === 'loaded'))) throw Error('The sign font did not load.');
