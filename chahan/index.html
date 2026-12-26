@@ -113,11 +113,15 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
 #sum .row>*{white-space:nowrap;font-size:clamp(12px,calc(1.8*var(--vw)),16px);padding-inline:clamp(7px,calc(1.35*var(--vw)),22px)}
 #sum #again{font-size:clamp(14px,calc(2.15*var(--vw)),19px)}
 
-#paste{border:0;border-radius:16px;background:var(--deep);color:var(--cream);padding:16px;width:min(calc(92*var(--vw)),520px);max-height:calc(94*var(--vh));overflow:auto;box-shadow:0 8px 0 #0005}
+#paste{border:0;border-radius:16px;background:var(--deep);color:var(--cream);padding:14px;width:min(calc(94*var(--vw)),860px);max-height:calc(94*var(--vh));overflow:auto;box-shadow:0 8px 0 #0005}
+#paste[open]{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:14px;align-items:center}
+#paste img{display:block;width:100%;height:auto;border-radius:8px;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
 #paste::backdrop{background:#24140fb0}
-#paste p{margin:12px 0}
+#paste p{margin:0 0 10px;font-size:clamp(12px,calc(1.75*var(--vw)),15px);white-space:pre-line}
+#rankFirst{color:var(--yolk)}
 #paste .row{gap:8px}
-#openSave{background:var(--yolk)}
+#paste .row button{font-size:clamp(12px,calc(1.75*var(--vw)),15px);padding-inline:12px}
+#trySave{background:var(--yolk)}
 
 #rank{border:0;padding:0;margin:0;width:calc(100*var(--vw));height:100%;max-width:none;max-height:none;background:var(--jade);color:var(--cream)}
 #rank[open]{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
@@ -228,8 +232,12 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
 </section>
 
 <dialog id="paste" aria-labelledby="pasteText">
-  <p id="pasteText"></p>
-  <div class="row"><button id="openSave">保存用のページを開く</button><button id="closePaste">閉じる</button></div>
+  <img id="card" alt="結果の画像" width="1200" height="675">
+  <div>
+    <p id="rankFirst">ランキングに登録する方は、先に登録をお願いします。</p>
+    <p id="pasteText" role="status"></p>
+    <div class="row"><button id="trySave">画像を保存</button><button id="copyUrl">URLをコピー</button><button id="closePaste">閉じる</button></div>
+  </div>
 </dialog>
 
 <dialog id="rank" aria-labelledby="rankTitle">
@@ -861,31 +869,39 @@ const CARDS = { 'チャーハン神': 'kami', 'チャーハン王': 'oh', '中�
   'まだら焼き': 'madara', '床がチャーハン': 'yuka', '真っ黒チャーハン': 'makkuro', '生焼けチャーハン': 'namayake' };
 
 // ---------- saving the picture ----------
-// A page is never told that a download failed. Browsers that are likely to drop it, such as the one inside X,
-// are led to save/ instead: a page that only shows this picture, to be opened again in a real browser.
-let picture = null, packed = '';
+// A page is never told that a download failed. Browsers that are likely to drop it, such as the one inside X, get
+// the picture and the directions over the result. While they are open the address is that of save/, a page that only
+// shows this picture, so "open in browser" leads there. Closing returns to the result, which can still be registered.
+let picture = null, packed = '', preview = '';
+const HOME = location.pathname + location.search;
 $('save').addEventListener('click', async () => {
-  if (cannotSave) return showSaveHelp();
-  const made = picture; let file;
-  try { file = await made; } catch (_) { return showSaveHelp(); }
-  if (made !== picture || $('done').hidden) return; // a new game has begun
-  if (!await savePicture(file)) showSaveHelp();
+  const made = picture; let file = null;
+  try { file = await made; } catch (_) { return; }
+  if (made !== picture || $('done').hidden || $('paste').open) return; // a new game has begun, or a second tap
+  if (cannotSave || !await savePicture(file)) showSaveHelp(file);
 });
-function showSaveHelp() {
-  $('pasteText').textContent = 'このブラウザでは画像を保存できないことがあるため、保存用のページを開きます。' + (entry.result && !entry.sent && RANKING_API ? 'この画面には戻れないので、ランキングに登録する人は先に登録してください。' : '');
-  $('openSave').disabled = false; $('paste').showModal();
-}
-$('openSave').addEventListener('click', async () => {
-  const pass = entry.pass, data = packed, note = text => { $('pasteText').textContent = text; };
-  $('openSave').disabled = true; note('保存用のページを準備しています。');
+async function showSaveHelp(file) {
+  const pass = entry.pass, data = packed, note = text => { $('pasteText').textContent = text; }, still = () => pass === entry.pass && $('paste').open;
+  URL.revokeObjectURL(preview); $('card').src = preview = URL.createObjectURL(file);
+  $('rankFirst').hidden = !RANKING_API || !entry.result || entry.sent;
+  $('copyUrl').hidden = true; $('copyUrl').textContent = 'URLをコピー';
+  note('保存用のページを準備しています。'); $('paste').showModal();
   try { // the server signs the result, so an edited address shows no picture
     if (!pass.token) await askPass(pass);
-    for (let left; (left = pass.at + PASS_AGE - Date.now()) > 0;) { note(`通信が途切れていたため、あと${Math.ceil(left / 1000)}秒かかります。`); await sleep(250); }
+    for (let left; still() && (left = pass.at + PASS_AGE - Date.now()) > 0;) { note(`通信が途切れていたため、保存用のページの準備にあと${Math.ceil(left / 1000)}秒かかります。`); await sleep(250); }
+    if (!still()) return;
     const { mark } = await api('/picture', { token: pass.token, data });
-    if (pass === entry.pass && $('paste').open) location.href = `save/#${data}.${mark}`;
-  } catch (err) { note(err.message); }
-  $('openSave').disabled = false;
+    if (!still()) return;
+    history.replaceState(null, '', `${location.pathname}save/#${data}.${mark}`);
+    $('copyUrl').hidden = false;
+    note('このブラウザでは保存できないことがあります。メニュー（⋮など）の「ブラウザで開く」を選び、開いた先で「画像を保存」を押してください。画像が出ないときは、URLをコピーしてブラウザに貼り付けてください。');
+  } catch (err) { if (still()) note(err.message + '\nスクリーンショットでも保存できます。'); }
+}
+$('trySave').addEventListener('click', async () => { savePicture(await picture); });
+$('copyUrl').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href); $('copyUrl').textContent = 'コピーしました'; } catch (_) { $('copyUrl').textContent = 'コピーできませんでした'; }
 });
+$('paste').addEventListener('close', () => history.replaceState(null, '', HOME));
 $('closePaste').addEventListener('click', () => $('paste').close());
 
 // ---------- ranking ----------
