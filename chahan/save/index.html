@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>画像の保存 | 振って！チャーハン</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f4e48">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700&display=swap">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:#0f4e48;color:#fff4da;font:700 16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;display:grid;place-content:center;justify-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{width:min(92vw,640px,calc((100vh - 200px)*1.78));min-width:min(92vw,300px);display:grid;gap:14px}
+img{display:block;width:100%;height:auto;border-radius:10px;-webkit-touch-callout:default}
+p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button,a{font:inherit;color:#24140f;background:#fff4da;border:0;border-radius:12px;min-height:48px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;box-shadow:0 4px 0 #0005}
+#save{background:#ffc93c}
+@media(orientation:landscape) and (max-height:520px){main{width:min(94vw,900px);grid-template-columns:3fr 2fr;grid-template-rows:auto 1fr;align-items:start}img{grid-row:1/3}#note{font-size:14px;line-height:1.5}button,a{min-height:44px;padding:6px 14px;font-size:14px}}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <img id="picture" alt="結果の画像" width="1200" height="675" hidden>
+  <p id="note" role="status">画像を準備しています。</p>
+  <div class="row"><button id="save" hidden>画像を保存</button><button id="copy" hidden>URLをコピー</button><a href="../">ゲームで遊ぶ</a></div>
+</main>
+<script src="../plate.js"></script>
+<script>
+// Shows one result as a picture and saves it. It cannot play or register: it knows neither the player nor the game's token.
+// The address is #<tosses>.<grains>.<mark>, and the ranking server must confirm its own mark before anything is drawn.
+const API = 'https://wok-ranking.betalca-games.workers.dev';
+const $ = id => document.getElementById(id), say = text => { $('note').textContent = text; };
+(async () => {
+  const [, data, mark] = /^#(\d{1,2}\.[\w-]+)\.([0-9a-f]{64})$/.exec(location.hash) ?? [];
+  if (!data) return say('画像が見つかりません。ゲームの結果画面から開いてください。');
+  let ok;
+  try {
+    const res = await fetch(`${API}/picture?data=${data}&mark=${mark}`, { signal: AbortSignal.timeout?.(10000) });
+    if (!res.ok) throw 0;
+    ({ ok } = await res.json());
+  } catch (_) { return say('画像を確認できませんでした。通信を確認して、ページを読み込み直してください。'); }
+  if (!ok) return say('この画像は表示できません。ゲームの結果画面から開いてください。');
+  const { rice, tosses } = unpackRice(data), { title, facts } = summary(rice, tosses);
+  const words = '振って！チャーハンちょうど良い%.0123456789' + title + facts.flat().join('');
+  await Promise.race([document.fonts?.load?.('40px "Dela Gothic One"', words).catch(() => {}), new Promise(done => setTimeout(done, 2500))]); // don't wait long on a slow line
+  const c = shareCard(rice, tosses);
+  $('picture').src = c.toDataURL('image/png'); $('picture').hidden = false;
+  const blob = await new Promise(done => c.toBlob(done, 'image/png')), file = new File([blob], 'furutte-chahan.png', { type: 'image/png' });
+  const help = () => { say('このブラウザでは保存できないことがあります。メニュー（⋮など）の「ブラウザで開く」を選び、開いた先で「画像を保存」を押してください。画像の長押しで保存できることもあります。どちらもできないときは、スクリーンショットをお使いください。'); $('copy').hidden = false; };
+  $('save').hidden = false; if (cannotSave) help(); else say('「画像を保存」を押してください。');
+  $('save').addEventListener('click', async () => { if (!await savePicture(file)) help(); });
+})();
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'コピーしました'; } catch (_) { $('copy').textContent = 'コピーできませんでした'; }
+});
+</script>
+</body>
+</html>

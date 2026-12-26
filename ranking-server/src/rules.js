@@ -25,5 +25,8 @@ export function checkResult(r) {
   return { score: Math.floor(good * 10000 / total), tosses };
 }
 
+// The picture of a result as the game packs it: tosses, then one byte per grain in base64url.
+export const isPicture = data => typeof data === 'string' && /^\d{1,2}\.[\w-]{134,1400}$/.test(data) && Number(data.split('.')[0]) <= MAX_TOSSES;
+
 export const isPlayer = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
 export const better = (a, b) => !b || a.score > b.score || (a.score === b.score && a.tosses > b.tosses);

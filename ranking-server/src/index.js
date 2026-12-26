@@ -1,4 +1,4 @@
-import { MAX_AGE, better, checkName, checkResult, isPlayer, today } from './rules.js';
+import { MAX_AGE, better, checkName, checkResult, isPicture, isPlayer, today } from './rules.js';
 import { adminPage } from './admin.js';
 
 const TOP = 100, CACHE_MS = 10_000;
@@ -29,6 +29,24 @@ async function readToken(env, player, token) {
   return Number(at);
 }
 
+async function playedToken(env, player, token, now) { // a game that has had time to end, and not long ago
+  const began = await readToken(env, player, token);
+  if (now - began < Number(env.MIN_PLAY_SECONDS) * 1000) throw new Refusal(400, 'この記録は登録できません。');
+  if (now - began > MAX_AGE) throw new Refusal(400, '時間がたちすぎたため、登録できません。');
+  return began;
+}
+
+// Signs the packed result for the page that saves its picture, so an edited address shows nothing. Nothing is stored.
+async function signPicture(env, { player, token, data }, now) {
+  if (!isPicture(data)) throw new Refusal(400, 'この画像は作れません。');
+  await playedToken(env, player, token, now);
+  return { mark: toHex(await crypto.subtle.sign('HMAC', await key(env), text.encode(`picture|${data}`))) };
+}
+async function checkPicture(env, data, mark) {
+  const ok = isPicture(data) && /^[0-9a-f]{64}$/.test(mark ?? '') && await crypto.subtle.verify('HMAC', await key(env), fromHex(mark), text.encode(`picture|${data}`));
+  return { ok };
+}
+
 async function rankOf(env, board, { score, tosses }) {
   const row = await env.DB.prepare(`SELECT
     (SELECT COALESCE(SUM(n), 0) FROM tally_score WHERE board = ?1 AND score > ?2) +
@@ -48,9 +66,7 @@ async function register(env, body, now) {
   if (!result) throw new Refusal(400, 'この記録は登録できません。');
   const { name, error } = checkName(body.name);
   if (error) throw new Refusal(400, error);
-  const began = await readToken(env, player, token);
-  if (now - began < Number(env.MIN_PLAY_SECONDS) * 1000) throw new Refusal(400, 'この記録は登録できません。');
-  if (now - began > MAX_AGE) throw new Refusal(400, '時間がたちすぎたため、登録できません。');
+  const began = await playedToken(env, player, token, now);
 
   // Claim the game first, so the same game cannot be sent twice.
   const claim = await env.DB.prepare('INSERT INTO players VALUES (?1, ?2) ON CONFLICT DO UPDATE SET last_start = ?2 WHERE last_start < ?2').bind(player, began).run();
@@ -117,16 +133,17 @@ async function route(request, env) {
   const { success } = await env.LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'local' });
   if (!success) throw new Refusal(429, '混み合っています。少し待ってからもう一度お試しください。');
   if (at === 'GET /ranking') return Response.json(await ranking(env, url.searchParams.get('period'), request.headers.get('x-player'), now));
+  if (at === 'GET /picture') return Response.json(await checkPicture(env, url.searchParams.get('data'), url.searchParams.get('mark')));
   if (at === 'GET /admin/list' || at === 'POST /admin/remove') {
     if (!await isAdmin(env, request)) throw new Refusal(403, 'パスワードが違います。');
     if (at === 'GET /admin/list') return Response.json({ rows: await topList(env, url.searchParams.get('period') === 'all' ? 'all' : today(now), now) });
     return Response.json(await remove(env, String((await request.json()).player)));
   }
-  if (at === 'POST /start' || at === 'POST /register') {
+  if (at === 'POST /start' || at === 'POST /register' || at === 'POST /picture') {
     if (Number(request.headers.get('content-length')) > 2000) throw new Refusal(413, 'この記録は登録できません。');
     const body = await request.json().catch(() => null);
     if (!isPlayer(body?.player)) throw new Refusal(400, 'この記録は登録できません。');
-    return Response.json(at === 'POST /start' ? await startGame(env, body.player, now) : await register(env, body, now));
+    return Response.json(at === 'POST /start' ? await startGame(env, body.player, now) : at === 'POST /picture' ? await signPicture(env, body, now) : await register(env, body, now));
   }
   throw new Refusal(404, '見つかりません。');
 }

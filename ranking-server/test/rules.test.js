@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { better, checkName, checkResult, isPlayer, today } from '../src/rules.js';
+import { better, checkName, checkResult, isPicture, isPlayer, today } from '../src/rules.js';
 
 const serving = { good: 221, raw: 5, burnt: 4, lost: 0, total: 230, tosses: 28 };
 test('scores a serving in hundredths of a percent', () => {
@@ -23,4 +23,9 @@ test('ties go to the player with more tosses', () => {
   assert.ok(better({ score: 9608, tosses: 29 }, { score: 9608, tosses: 28 }));
   assert.ok(!better({ score: 9608, tosses: 28 }, { score: 9608, tosses: 28 }));
   assert.ok(isPlayer('123e4567-e89b-42d3-a456-426614174000') && !isPlayer('x'));
+});
+test('takes only a packed picture', () => {
+  const grains = 'A'.repeat(307);
+  assert.ok(isPicture('28.' + grains));
+  for (const bad of [null, '', grains, '91.' + grains, '-1.' + grains, '28.abc', '28.' + grains + '.x', '28.' + 'A'.repeat(1500)]) assert.ok(!isPicture(bad), String(bad).slice(0, 20));
 });

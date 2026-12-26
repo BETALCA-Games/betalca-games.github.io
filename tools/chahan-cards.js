@@ -17,7 +17,7 @@ const DRAW = `window.__card = (title, [raw, good, burnt], bright) => {
   const c = canvas(1200, 630), g = c.getContext('2d'), sign = '"Dela Gothic One"';
   g.fillStyle = '#d5371f'; g.fillRect(0, 0, 1200, 630);
   if (bright) { g.fillStyle = '#e85a2c'; for (let i = 0; i < 24; i++) { const a = i * TAU / 24; g.beginPath(); g.moveTo(850, 330); g.arc(850, 330, 1200, a, a + TAU / 48); g.fill(); } }
-  g.save(); servePlate(g, 850, 345, 1.6); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.save(); servePlate({ lost, col, heat }, g, 850, 345, 1.6); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
   const write = (t, x, y, size, color) => { g.font = '400 ' + size + 'px ' + sign; g.fillStyle = '#94200f'; g.fillText(t, x, y + size * 0.07); g.fillStyle = color; g.fillText(t, x, y); };
   write('振って！チャーハン', 60, 100, 42, '#ffc93c');
   const lines = title.length > 5 && title.endsWith('チャーハン') ? [title.slice(0, -5), 'チャーハン'] : title.startsWith('チャーハン') ? ['チャーハン', title.slice(5)] : [title];
@@ -50,6 +50,7 @@ const page = (title, slug) => `<!DOCTYPE html>
   const browser = await chromium.launch(), tab = await browser.newPage();
   const html = fs.readFileSync(path.join(game, 'index.html'), 'utf8').replace('window.__wok =', () => DRAW + '\nwindow.__wok =');
   await tab.route('https://cards.test/', r => r.fulfill({ contentType: 'text/html', body: html }));
+  await tab.route('https://cards.test/plate.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(game, 'plate.js'), 'utf8') }));
   await tab.goto('https://cards.test/');
   const titles = await tab.evaluate(async () => { await document.fonts.load('40px "Dela Gothic One"', '振って！チャーハン30秒、鍋を振れ。' + Object.keys(__titles).join('')); return __titles; });
   if (!await tab.evaluate(() => document.fonts.check('40px "Dela Gothic One"', '鍋') && [...document.fonts].some(f => f.family.includes('Dela') && f.status === 'loaded'))) throw Error('The sign font did not load.');
