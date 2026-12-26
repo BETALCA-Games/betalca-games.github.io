@@ -107,13 +107,18 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
 #detail div{display:flex;gap:6px;align-items:baseline}
 #detail dd{font:400 18px/1.2 var(--sign)}
 #share{background:var(--ink);color:#fff;min-height:54px;padding:8px 22px;border-radius:14px}
+#save{min-height:54px;border-radius:14px}
 #again{font-size:19px;padding:10px 22px 12px}
+#sum .row{gap:clamp(5px,calc(1.1*var(--vw)),12px);flex-wrap:nowrap}
+#sum .row>*{white-space:nowrap;font-size:clamp(12px,calc(1.8*var(--vw)),16px);padding-inline:clamp(7px,calc(1.35*var(--vw)),22px)}
+#sum #again{font-size:clamp(14px,calc(2.15*var(--vw)),19px)}
 
 #paste{border:0;border-radius:16px;background:var(--deep);color:var(--cream);padding:16px;width:min(calc(92*var(--vw)),520px);max-height:calc(94*var(--vh));overflow:auto;box-shadow:0 8px 0 #0005}
 #paste::backdrop{background:#24140fb0}
 #paste img{display:block;width:auto;max-width:100%;height:auto;max-height:calc(44*var(--vh));margin:0 auto;border-radius:8px;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
 #paste p{margin:12px 0}
-#openX{background:var(--yolk)}
+#paste .row{gap:8px}
+#copyUrl{background:var(--yolk)}
 
 #rank{border:0;padding:0;margin:0;width:calc(100*var(--vw));height:100%;max-width:none;max-height:none;background:var(--jade);color:var(--cream)}
 #rank[open]{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
@@ -167,7 +172,7 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
 #meter{display:inline-block;vertical-align:middle;position:relative;width:calc(18*var(--vw));height:7px;border-radius:5px;background:linear-gradient(to right,#67594c 49%,white 49% 51%,#67594c 51%);margin:0 6px}
 #marker{position:absolute;top:-2px;left:50%;width:11px;height:11px;border-radius:50%;transform:translateX(-50%);background:#62eac4}
 :where(.low) .main{min-height:48px;padding:8px 20px 10px;font-size:19px}:where(.low) #menu{gap:9px}:where(.low) #how svg{height:56px}
-:where(.slim) #hint{bottom:calc(var(--b) + 54px)}:where(.slim) #gauge span+span,:where(.slim) #lead{display:none}:where(.slim) #how{gap:2px}:where(.slim) #sum .row{gap:8px}:where(.slim) :is(#again,#share){padding-inline:14px}
+:where(.slim) #hint{bottom:calc(var(--b) + 54px)}:where(.slim) #gauge span+span,:where(.slim) #lead{display:none}:where(.slim) #how{gap:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -218,7 +223,7 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
     <p id="res">ちょうど良い<b id="score">0.00%</b></p>
     <div class="bar"><i class="good"></i><i class="raw"></i><i class="burnt"></i></div>
     <dl id="detail"></dl>
-    <div class="row"><button class="main" id="again">もう一度</button><a class="btn" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a></div>
+    <div class="row"><button class="main" id="again">もう一度</button><a class="btn" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a><button id="save">画像を保存</button></div>
   </div>
   <button id="enter" class="corner" hidden>ランキング登録</button>
 </section>
@@ -226,7 +231,7 @@ h1{font:400 min(calc(7*var(--vw)),calc(12.5*var(--vh)),68px)/1.12 var(--sign);wh
 <dialog id="paste" aria-labelledby="pasteText">
   <img id="card" alt="結果の画像" width="1200" height="675">
   <p id="pasteText"></p>
-  <div class="row"><a class="btn" id="openX" href="#" target="_blank" rel="noopener">Xを開く</a><a class="btn" id="save" href="#" download="chuka-nabe.png">画像を保存</a><button id="closePaste">閉じる</button></div>
+  <div class="row"><button id="copyUrl">URLをコピー</button><a class="btn" id="trySave" href="#" download="furutte-chahan.png">このまま保存を試す</a><button id="closePaste">閉じる</button></div>
 </dialog>
 
 <dialog id="rank" aria-labelledby="rankTitle">
@@ -793,6 +798,7 @@ function showFire() {
   e.className = ''; void e.offsetWidth; e.className = 'turned';
 }
 function start() {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   openEntry();
   resetMotion(); resetTravel(); drag = null; dragSlide = dragLift = 0;
   playing = false; cooking = false; fire = FIRES[0]; showFire(); // put the fire out first, or a restart mid-game cooks the new rice while it settles
@@ -850,7 +856,7 @@ function resultTitle(remaining, { good, burnt, raw }, tossCount) {
   }
   return good >= 50 ? 'パラパラ' : 'まだら焼き';
 }
-function finish() {
+function finish(restored = false) {
   playing = false; cooking = false; $('hud').hidden = $('tools').hidden = $('count').hidden = $('fire').hidden = true; $('tint').dataset.heat = ''; showDebug();
   const k = Math.round(kept() * 100), d = doneness();
   const t = resultTitle(k, d, tosses);
@@ -858,39 +864,76 @@ function finish() {
   const facts = [['あおり', tosses + '回'], ['焦げ', d.burnt + '%'], ['生焼け', d.raw + '%'], ['鍋の中', k + '%']];
   $('detail').innerHTML = facts.map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('');
   $('rays').hidden = d.good < 80;
-  post.text = `中華鍋を${tosses}回あおって、ちょうど良い焼き加減のご飯${d.good.toFixed(2)}%（焦げ${d.burnt}%）。称号「${t}」 #振ってチャーハン`;
-  $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(post.text) + '&url=' + encodeURIComponent(PAGE);
-  closeEntry({ ...d.grains, tosses }, d.good);
-  $('done').hidden = false; sound.finish(d.good, k);
+  const text = `中華鍋を${tosses}回あおって、ちょうど良い焼き加減のご飯${d.good.toFixed(2)}%（焦げ${d.burnt}%）。称号「${t}」 #振ってチャーハン`;
+  $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(PAGE + `r/${CARDS[t]}/`);
+  if (restored) { entry.result = null; $('enter').hidden = true; } // the numbers come from the address, so they never reach the ranking
+  else { closeEntry({ ...d.grains, tosses }, d.good); keepResult(); }
+  $('start').hidden = true; $('done').hidden = false; if (!restored) sound.finish(d.good, k);
   paintDish();
-  // Make the picture now: sharing has to follow the tap at once, with the file ready.
-  post.file = null;
-  const round = ++post.round;
+  // Make the picture now: the share sheet has to follow the tap at once.
   const words = '振って！チャーハンちょうど良い%.0123456789' + t + facts.flat().join('');
   const lettering = document.fonts?.load?.('40px "Dela Gothic One"', words).catch(() => {});
-  setTimeout(async () => {
-    await Promise.race([lettering, new Promise(done => setTimeout(done, 1500))]); // don't wait long on a slow line
-    if (round !== post.round) return;
-    shareCard(t, d.good.toFixed(2) + '%', facts, d.good >= 80).toBlob(b => { if (b && round === post.round) post.file = new File([b], 'chuka-nabe.png', { type: 'image/png' }); }, 'image/png');
-  }, 500);
+  picture = (async () => {
+    await sleep(500);
+    await Promise.race([lettering, sleep(1500)]); // don't wait long on a slow line
+    const blob = await new Promise(done => shareCard(t, d.good.toFixed(2) + '%', facts, d.good >= 80).toBlob(done, 'image/png'));
+    return new File([blob], 'furutte-chahan.png', { type: 'image/png' });
+  })();
+  picture.catch(() => {});
 }
-// A link to X cannot carry a picture. Phones hand the file to the X app through the share sheet;
-// elsewhere the picture is copied, ready to paste into the post.
+// A plain link opens X at once but cannot carry a picture, so each title has its own page
+// in r/ whose link card shows it. Opening that page leads to the game. Made by tools/chahan-cards.js.
 const PAGE = 'https://betalca-games.github.io/chahan/';
-const post = { text: '', file: null, round: 0, preview: '' };
-$('share').addEventListener('click', async e => {
-  const file = post.file; if (!file) return; // no picture: the plain link still works
-  e.preventDefault();
-  const data = { files: [file], text: post.text + '\n' + PAGE };
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.(data)) {
-    try { await navigator.share(data); return; } catch (err) { if (err.name === 'AbortError') return; }
+const CARDS = { 'チャーハン神': 'kami', 'チャーハン王': 'oh', '中華の鉄人': 'tetsujin', '鍋振り名人': 'meijin', 'パラパラ': 'parapara',
+  'まだら焼き': 'madara', '床がチャーハン': 'yuka', '真っ黒チャーハン': 'makkuro', '生焼けチャーハン': 'namayake' };
+
+// ---------- the result in the address ----------
+// The browser inside X cannot save pictures. With the result in the address, "open in browser" shows it again there.
+// One byte per grain: the kind in the top two bits, then the heat in 63 steps, or 63 for a spilled grain.
+const doneClass = h => h < COOKED ? 0 : h <= 0.8 ? 1 : 2;
+const heatOf = q => Math.fround(q * 1.3 / 62);
+function keepResult() {
+  let bytes = '';
+  for (let i = 0; i < N; i++) {
+    let q = Math.min(62, Math.round(heat[i] / 1.3 * 62));
+    const want = doneClass(heat[i]); // rounding must not change the score
+    while (doneClass(heatOf(q)) < want) q++;
+    while (doneClass(heatOf(q)) > want) q--;
+    bytes += String.fromCharCode(col[i] << 6 | (lost[i] ? 63 : q));
   }
-  let copied = false;
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); copied = true; } catch (_) {}
-  URL.revokeObjectURL(post.preview); post.preview = URL.createObjectURL(file);
-  $('card').src = $('save').href = post.preview; $('openX').href = $('share').href;
-  $('pasteText').textContent = copied ? '画像をコピーしました。Xの投稿画面で貼り付けてください' + (matchMedia('(pointer: coarse)').matches ? '。' : '（Ctrl+V、Macは⌘V）。') : '画像を保存して、Xの投稿画面で添付してください。';
-  $('paste').showModal();
+  try { history.replaceState(null, '', `#r=${tosses}.` + btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')); } catch (_) {}
+}
+function restoreResult() {
+  const m = /^#r=(\d{1,3})\.([\w-]+)$/.exec(location.hash); if (!m) return;
+  let bytes; try { bytes = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')); } catch (_) { return; }
+  if (bytes.length !== N) return;
+  for (let i = 0; i < N; i++) { const b = bytes.charCodeAt(i), q = b & 63; col[i] = b >> 6; lost[i] = q === 63 ? 1 : 0; heat[i] = q === 63 ? 0 : heatOf(q); }
+  tosses = +m[1]; finish(true);
+}
+
+// ---------- saving the picture ----------
+// A page is never told that a download failed, so browsers that are likely to drop it get the directions instead.
+let picture = null, preview = '';
+const ua = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 1;
+const cannotSave = iOS ? !navigator.canShare : /Android/.test(ua) && (/; wv\)|Twitter/.test(ua) || !navigator.share);
+$('save').addEventListener('click', async () => {
+  const made = picture; let file;
+  try { file = await made; } catch (_) { return; }
+  if (made !== picture || $('done').hidden) return; // a new game has begun
+  URL.revokeObjectURL(preview); preview = $('card').src = $('trySave').href = URL.createObjectURL(file);
+  if (cannotSave) return showSaveHelp();
+  if (iOS && navigator.canShare({ files: [file] })) { // the share sheet can put it in Photos; a download goes to Files
+    try { await navigator.share({ files: [file] }); } catch (err) { if (err.name !== 'AbortError') showSaveHelp(); }
+    return;
+  }
+  $('trySave').click();
+});
+function showSaveHelp() {
+  $('pasteText').textContent = 'このブラウザでは画像を保存できないことがあります。メニュー（⋮など）の「ブラウザで開く」を選ぶと、この結果のまま開き直して保存できます。結果が出ないときは、URLをコピーしてブラウザに貼り付けてください。';
+  $('copyUrl').textContent = 'URLをコピー'; $('paste').showModal();
+}
+$('copyUrl').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href); $('copyUrl').textContent = 'コピーしました'; } catch (_) { $('copyUrl').textContent = 'コピーできませんでした'; }
 });
 $('closePaste').addEventListener('click', () => $('paste').close());
 
@@ -1723,6 +1766,7 @@ function tick(now) {
     if (left <= 0) finish(); else sound.cook(now, Math.abs(a1 - a0) * wok.R + Math.hypot(s1 - s0, t1 - t0), left);
   }
 }
+restoreResult();
 requestAnimationFrame(frame);
 window.__wok = { toss, start, pose, stats: () => ({ tosses, kept: +kept().toFixed(2), ...doneness() }) };
 }
